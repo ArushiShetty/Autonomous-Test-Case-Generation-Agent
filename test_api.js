@@ -1,5 +1,4 @@
-const KEY1 = 'AIzaSyAyXMT3q8IwyEIFbxCic3Z1wactpoONIBo'; // from india_ai_hackathon
-const KEY2 = 'AIzaSyDVekqdzouDYbwuDGUSWD41vQm0fl03ip8'; // from outlook_jira_bot
+const USER_KEY = 'AIzaSyB_A6ZmoFtjHxd97AVCDaHRaOECI-yeGLI';
 
 async function testKey(name, key) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
@@ -18,7 +17,7 @@ async function testKey(name, key) {
       console.log(`[TEST ${name}] SUCCESS: Key is active and working!`);
       return true;
     } else {
-      console.log(`[TEST ${name}] FAILED: ${body.substring(0, 200)}`);
+      console.log(`[TEST ${name}] FAILED: ${body}`);
       return false;
     }
   } catch (err) {
@@ -28,9 +27,8 @@ async function testKey(name, key) {
 }
 
 async function run() {
-  console.log("Starting API Key validation...");
-  await testKey("INDIA_AI_KEY", KEY1);
-  await testKey("JIRA_BOT_KEY", KEY2);
+  console.log("Starting user API Key validation...");
+  await testKey("USER_GEMINI_KEY", USER_KEY);
 }
 
 run();

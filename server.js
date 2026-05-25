@@ -169,7 +169,7 @@ Output the entire response strictly adhering to the JSON schema.`;
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000); // 45s network timeout limit
+    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s network timeout limit
 
     const response = await fetch(url, {
       method: 'POST',
@@ -252,7 +252,7 @@ Ensure all code remains syntactically perfect, complete, and covers the request.
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000); // 45s network timeout limit
+    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s network timeout limit
 
     const response = await fetch(url, {
       method: 'POST',
