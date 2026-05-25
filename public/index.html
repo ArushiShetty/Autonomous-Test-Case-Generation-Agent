@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AegisQA - Autonomous Test Case Generation Agent</title>
+  <meta name="description" content="State-of-the-art autonomous AI agent for software requirement analysis, threat modeling, and test code generation.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- HOLOGRAPHIC BACKGROUND STARS -->
+  <canvas id="bg-stars" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -2; pointer-events: none; opacity: 0.8;"></canvas>
+
+  <div class="dashboard-container">
+    
+    <!-- HEADER -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon">🛡️</div>
+        <div class="logo-text">
+          <h1>AegisQA</h1>
+          <p>Autonomous AI Test Agent</p>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button class="chip" id="btn-audio" onclick="toggleBgm()" style="display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0; padding: 0.5rem 1rem; border-radius: 20px; border-color: rgba(6, 182, 212, 0.3); background: rgba(6, 182, 212, 0.05); color: var(--accent-cyan); font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+          🔇 Play BGM
+        </button>
+        <button class="chip" id="btn-settings" onclick="toggleSettingsModal()" style="display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0; padding: 0.5rem 1rem; border-radius: 20px; border-color: rgba(139, 92, 246, 0.3); background: rgba(139, 92, 246, 0.05); color: #c084fc;">
+          ⚙️ Configure API Key
+        </button>
+        <div class="status-badge" id="agent-status-badge">
+          <span class="pulse-dot"></span>
+          <span id="agent-status-text">AGENT STATE: IDLE</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main-workspace">
+      
+      <!-- LEFT COLUMN: SIDEBAR (INPUT & TERMINAL) -->
+      <div class="sidebar-panel">
+        
+        <!-- Requirement Input Card -->
+        <div class="glass-card">
+          <h2 class="card-title" style="margin-bottom: 0.75rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            1. Multi-Input Agent Workspace
+          </h2>
+
+          <!-- Sub-tabs for Product Requirements, Backend APIs, and Frontend UI Flows -->
+          <div class="input-tabs" style="display: flex; gap: 0.25rem; margin-bottom: 0.75rem; background: rgba(3, 7, 18, 0.4); padding: 0.2rem; border-radius: 8px; border: 1px solid rgba(139, 92, 246, 0.15);">
+            <button class="chip input-tab-btn active" id="input-tab-req" onclick="switchInputTab('req')" style="flex: 1; text-align: center; margin: 0; padding: 0.35rem 0.25rem; font-size: 0.7rem; border-radius: 6px; font-weight: 600; border-color: rgba(139, 92, 246, 0.3);">📝 Product</button>
+            <button class="chip input-tab-btn" id="input-tab-api" onclick="switchInputTab('api')" style="flex: 1; text-align: center; margin: 0; padding: 0.35rem 0.25rem; font-size: 0.7rem; border-radius: 6px; font-weight: 600;">🔌 API Spec</button>
+            <button class="chip input-tab-btn" id="input-tab-ui" onclick="switchInputTab('ui')" style="flex: 1; text-align: center; margin: 0; padding: 0.35rem 0.25rem; font-size: 0.7rem; border-radius: 6px; font-weight: 600;">🖥️ UI Flow</button>
+          </div>
+          
+          <div class="textarea-wrapper" style="margin-bottom: 1rem;">
+            <!-- Product Requirements Input -->
+            <textarea id="requirements-input" class="req-input" placeholder="Paste your software requirement here... (e.g. Shopping cart limits, authentication rules, payment flow, discount validations)" style="display: block;"></textarea>
+            
+            <!-- API Specs Input -->
+            <textarea id="api-spec-input" class="req-input" placeholder="Paste Swagger OpenAPI JSON, curl commands, or endpoint structures here... (e.g. POST /api/v1/checkout { items: [] })" style="display: none; height: 120px;"></textarea>
+            
+            <!-- UI Flows Input -->
+            <textarea id="ui-flows-input" class="req-input" placeholder="Paste user journey steps here... (e.g. 1. Click 'Add to Cart' -> 2. Verify total price updates -> 3. Click Checkout)" style="display: none; height: 120px;"></textarea>
+          </div>
+
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">QUICK START TEMPLATES:</p>
+          <div class="template-chips">
+            <button class="chip" onclick="loadTemplate('cart')">🛒 Shopping Cart Qty</button>
+            <button class="chip" onclick="loadTemplate('auth')">🔐 User Auth Rate Limit</button>
+            <button class="chip" onclick="loadTemplate('stripe')">💳 Stripe Payment Flow</button>
+          </div>
+
+          <button id="generate-btn" class="btn-primary" onclick="triggerTestGeneration()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            Delegate to AI Agent
+          </button>
+        </div>
+
+        <!-- Agent Console Terminal -->
+        <div class="glass-card terminal-card">
+          <div class="terminal-header">
+            <div class="window-dots">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="terminal-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              aegis_agent_engine.sh
+            </div>
+          </div>
+          <div id="terminal-console" class="terminal-body">
+            <div class="terminal-line info">[SYSTEM] AegisQA agent engine successfully initialized. Ready for requirements parsing...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: MAIN WORKSPACE (RESULTS, METRICS, CODE & CHAT) -->
+      <div class="glass-card workspace-panel">
+        
+        <!-- Metrics Display -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-value" id="stat-total-tests">0</div>
+            <div class="stat-label">Total Tests</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="stat-security-threats">0</div>
+            <div class="stat-label">Security Risks Mitigated</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="stat-readiness" style="color: var(--accent-green);">0%</div>
+            <div class="stat-label">QA Readiness</div>
+          </div>
+        </div>
+
+        <!-- Dashboard Workspace -->
+        <div style="display: flex; flex-direction: column; flex: 1;">
+          
+          <div class="workspace-header">
+            <!-- Tabs Menu -->
+            <div class="workspace-tabs">
+              <button class="tab-btn active" onclick="switchTab('unit')">
+                📦 Unit
+              </button>
+              <button class="tab-btn" onclick="switchTab('integration')">
+                🔌 API & Integration
+              </button>
+              <button class="tab-btn" onclick="switchTab('e2e')">
+                🖥️ Frontend E2E
+              </button>
+              <button class="tab-btn" onclick="switchTab('security')">
+                🚨 Security & Edge
+              </button>
+              <button class="tab-btn" onclick="switchTab('threat')">
+                🎯 Threat Map
+              </button>
+            </div>
+
+            <!-- Workspace Actions (Sync & Language Toggle) -->
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+              <button id="btn-sync" class="btn-sync-glow btn-sync-pulse" onclick="syncWorkspace()" style="display: none;">
+                <span id="btn-sync-icon">💾</span> <span id="btn-sync-text">Sync to Workspace</span>
+              </button>
+
+              <!-- Language Pill Toggle -->
+              <div class="language-selector" id="lang-selector-container" style="display: none;">
+                <button class="lang-btn active" id="btn-jest" onclick="switchLanguage('jest')">JEST (JS)</button>
+                <button class="lang-btn" id="btn-pytest" onclick="switchLanguage('pytest')">PYTEST (PY)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State (Shown when no tests are generated yet) -->
+          <div id="empty-workspace-state" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <h3>Agent Awaiting Instructions</h3>
+            <p>Paste software requirements in the left panel and click "Delegate to AI Agent" to watch the agent analyze, reason, model threat vectors, and execute test generation.</p>
+          </div>
+
+          <!-- TABS CONTENT -->
+          
+          <!-- Tab 1: Unit Tests -->
+          <div id="unit-tab-content" class="tab-content"></div>
+
+          <!-- Tab 2: Integration / API Tests -->
+          <div id="integration-tab-content" class="tab-content"></div>
+
+          <!-- Tab 3: Frontend E2E Tests -->
+          <div id="e2e-tab-content" class="tab-content"></div>
+
+          <!-- Tab 4: Security & Edge Case Tests -->
+          <div id="security-tab-content" class="tab-content"></div>
+
+          <!-- Tab 4: Threat Map & Coverage Details -->
+          <div id="threat-tab-content" class="tab-content">
+            <div class="threat-map" id="threat-map-container"></div>
+          </div>
+
+        </div>
+
+        <!-- CHAT REFINEMENT INTERFACE -->
+        <div class="refinement-section" id="chat-refinement-area" style="display: none;">
+          <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 0.35rem;">
+            💬 Refinement Chat (Instruct the Agent to modify/add tests)
+          </h4>
+          
+          <!-- Chat Logs -->
+          <div class="chat-log" id="refinement-chat-log">
+            <div class="chat-bubble agent">
+              I have compiled the full test suite for you. You can review the unit, integration, and security tests. Is there anything specific you would like me to adjust? (e.g. "Add a check for decimal items" or "Use ES Module imports").
+            </div>
+          </div>
+
+          <!-- Chat Input -->
+          <div class="chat-input-wrapper">
+            <input type="text" id="refinement-chat-input" class="chat-input" placeholder="Ask AegisQA to modify, expand or refactor the test code..." onkeydown="handleChatSubmit(event)">
+            <button id="chat-send-btn" class="btn-send" onclick="submitRefinement()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TOAST ALERT -->
+  <div id="toast-message" class="toast">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toast-text">Successfully Copied Code!</span>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(3, 7, 18, 0.85); backdrop-filter: blur(8px); z-index: 2000; align-items: center; justify-content: center;">
+    <div class="glass-card" style="width: 450px; max-width: 90%; padding: 2rem; border-color: var(--accent-purple); box-shadow: var(--glow-shadow);">
+      <h3 class="card-title" style="color: white; margin-bottom: 0.75rem; font-size: 1.25rem;">⚙️ Configure Gemini API Key</h3>
+      <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.5;">
+        AegisQA uses Google's Gemini 2.5 Flash model to analyze requirements and write test suites. Provide your own Google AI Studio API Key to run queries directly. Your key is stored securely in your local browser storage and is never saved on the server.
+      </p>
+      <input type="password" id="custom-api-key-input" placeholder="Enter Gemini API key (AIzaSy...)" style="width: 100%; background: rgba(3, 7, 18, 0.6); border: 1px solid rgba(139, 92, 246, 0.3); color: white; padding: 0.75rem 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem; margin-bottom: 1.5rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#8b5cf6'" onblur="this.style.borderColor='rgba(139, 92, 246, 0.3)'">
+      <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+        <button class="chip" onclick="toggleSettingsModal()" style="margin: 0; background: rgba(255, 255, 255, 0.05); padding: 0.5rem 1rem; font-weight: 600;">Cancel</button>
+        <button class="chip" onclick="saveCustomApiKey()" style="margin: 0; background: var(--accent-purple); color: white; border-color: var(--accent-purple); padding: 0.5rem 1rem; font-weight: 600; box-shadow: var(--glow-shadow);">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="mock_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

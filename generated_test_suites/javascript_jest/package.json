@@ -1,0 +1,12 @@
+{
+  "name": "aegisqa-jest-tests",
+  "version": "1.0.0",
+  "description": "Enterprise QA Jest Test Suite compiled by AegisQA",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "jest": "^29.5.0"
+  }
+}
