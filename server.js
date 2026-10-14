@@ -122,6 +122,59 @@ const responseSchema = {
   required: ["thinking_steps", "domain", "security_threats", "critical_features", "strategy", "unit_tests", "integration_tests", "e2e_tests", "security_tests"]
 };
 
+// Robust Gemini Caller with Automatic Model Fallback
+async function callGeminiWithFallback(apiKey, requestBody) {
+  const candidateModels = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash'
+  ];
+
+  let lastError = null;
+
+  for (const model of candidateModels) {
+    try {
+      console.log(`[GEMINI] Attempting generation with model: ${model}...`);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (response.ok) {
+        const data = await response.json();
+        const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (generatedText) {
+          console.log(`[GEMINI] Successfully generated response using model: ${model}`);
+          return JSON.parse(generatedText);
+        }
+      }
+
+      const errorText = await response.text();
+      console.warn(`[GEMINI] Model ${model} returned ${response.status}: ${errorText.substring(0, 150)}`);
+      lastError = new Error(`Gemini API error: ${response.status} - ${errorText}`);
+
+      // If the API key is completely invalid, don't waste time on other models
+      if (response.status === 400 && errorText.includes('API_KEY_INVALID')) {
+        break;
+      }
+    } catch (err) {
+      console.warn(`[GEMINI] Error with model ${model}:`, err.message);
+      lastError = err;
+    }
+  }
+
+  throw lastError || new Error("All Gemini candidate models failed to return content.");
+}
+
 // Main generator route
 app.post('/api/generate', async (req, res) => {
   const { requirement, apiSpec, uiFlow } = req.body;
@@ -148,8 +201,6 @@ Perform security threat modeling and boundary edge case detection, decide on a m
 Output the entire response strictly adhering to the JSON schema.`;
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-    
     const requestBody = {
       contents: [
         {
@@ -168,31 +219,7 @@ Output the entire response strictly adhering to the JSON schema.`;
       }
     };
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s network timeout limit
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
-    }
-
-    const data = await response.json();
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    
-    if (!generatedText) {
-      throw new Error("Gemini returned empty or invalid response.");
-    }
-
-    const parsedJson = JSON.parse(generatedText);
+    const parsedJson = await callGeminiWithFallback(apiKey, requestBody);
     res.json(parsedJson);
 
   } catch (error) {
@@ -231,8 +258,6 @@ Please update the test suite by incorporating the user's feedback. You can modif
 Ensure all code remains syntactically perfect, complete, and covers the request. Maintain the exact same JSON schema structure.`;
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-    
     const requestBody = {
       contents: [
         {
@@ -251,31 +276,7 @@ Ensure all code remains syntactically perfect, complete, and covers the request.
       }
     };
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s network timeout limit
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
-    }
-
-    const data = await response.json();
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    
-    if (!generatedText) {
-      throw new Error("Gemini returned empty or invalid response.");
-    }
-
-    const parsedJson = JSON.parse(generatedText);
+    const parsedJson = await callGeminiWithFallback(apiKey, requestBody);
     res.json(parsedJson);
 
   } catch (error) {
@@ -381,3 +382,5 @@ app.listen(PORT, () => {
   console.log(`🎯 Domain: Autonomous AI QA Engineering`);
   console.log(`=============================================================`);
 });
+
+module.exports = app;

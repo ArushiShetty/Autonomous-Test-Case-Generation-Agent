@@ -1,16 +1,28 @@
 /**
  * AegisQA Generated Unit Tests
- * Domain: E-commerce/Shopping Cart
+ * Domain: E-Commerce Transaction Engine
  */
 
-// Rationale: Ensures the core quantity validation logic correctly identifies valid inputs, preventing business rule violations at the earliest stage.
-describe('quantityValidator', () => { it('should return true for quantity within 1-10', () => { expect(quantityValidator(5)).toBe(true); expect(quantityValidator(1)).toBe(true); expect(quantityValidator(10)).toBe(true); }); });
+// Rationale: Ensures the system intercepts invalid zero or negative inputs before modifying cart state.
+test('should throw error when adding item with quantity less than 1', () => {
+  const cart = new ShoppingCart();
+  expect(() => {
+    cart.addItem({ id: 'item_101', price: 99.99 }, 0);
+  }).toThrow('Quantity must be at least 1');
+});
 
-// Rationale: Verifies that quantities below the minimum threshold are correctly rejected, aligning with the requirement to prevent invalid cart states.
-describe('quantityValidator', () => { it('should return false for quantity less than 1', () => { expect(quantityValidator(0)).toBe(false); expect(quantityValidator(-1)).toBe(false); }); });
+// Rationale: Verifies bulk caps are correctly enforced and a notification flag is raised.
+test('should cap quantity at 10 and set notice flag', () => {
+  const cart = new ShoppingCart();
+  const result = cart.addItem({ id: 'item_101', price: 99.99 }, 15);
+  expect(result.quantity).toBe(10);
+  expect(result.notice).toBe('Quantity capped at 10');
+});
 
-// Rationale: Confirms that quantities exceeding the maximum allowed are flagged as invalid by the core validation logic, which an upstream capping mechanism (e.g., frontend) should then handle.
-describe('quantityValidator', () => { it('should return false for quantity greater than 10', () => { expect(quantityValidator(11)).toBe(false); expect(quantityValidator(100)).toBe(false); }); });
-
-// Rationale: Ensures the financial logic for aggregating item prices is accurate, critical for correct pricing display and order processing.
-describe('cartCalculator', () => { it('should calculate correct subtotal for multiple items', () => { const items = [{ price: 10.50, quantity: 2 }, { price: 5.00, quantity: 3 }]; expect(cartCalculator.calculateSubtotal(items)).toBe(36.00); }); it('should handle empty cart', () => { expect(cartCalculator.calculateSubtotal([])).toBe(0.00); }); });
+// Rationale: Ensures decimal arithmetic correctly reflects item count changes without float imprecision bugs.
+test('should accurately calculate total price for multiple items', () => {
+  const cart = new ShoppingCart();
+  cart.addItem({ id: 'item_101', price: 10.99 }, 2);
+  cart.addItem({ id: 'item_202', price: 5.50 }, 1);
+  expect(cart.getTotal()).toBe(27.48);
+});

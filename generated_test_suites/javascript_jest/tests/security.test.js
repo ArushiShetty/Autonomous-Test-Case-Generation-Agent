@@ -1,16 +1,37 @@
 /**
  * AegisQA Generated Security & Boundary Tests
- * Domain: E-commerce/Shopping Cart
+ * Domain: E-Commerce Transaction Engine
  */
 
-// Rationale: Protects against type-juggling attacks and ensures robust input validation at the API level, preventing unexpected server behavior or errors.
-import request from 'supertest'; describe('POST /api/v1/cart/items - security', () => { it('should return 400 for non-integer quantity', async () => { const response = await request(app).post('/api/v1/cart/items').send({ productId: 'prod-sec-1', quantity: 'five' }); expect(response.statusCode).toBe(400); expect(response.body.error).toContain('Invalid quantity'); }); });
+// Rationale: Guarantees hackers cannot alter unit prices in requests to purchase expensive items for free.
+test('should fetch item price from source of truth, ignoring payload price override', () => {
+  const cart = new ShoppingCart();
+  // Attempting to override 1000$ item to 0.01$
+  cart.addItem({ id: 'gold_watch', price: 0.01 }, 1);
+  const total = cart.getTotal();
+  expect(total).not.toBe(0.01);
+  expect(total).toBe(1000.00); // Enforces master database price
+});
 
-// Rationale: Confirms the API's integer validation handles very large numbers, preventing potential integer overflow issues or resource exhaustion attacks, even if the explicit cap is 10.
-import request from 'supertest'; describe('POST /api/v1/cart/items - security', () => { it('should return 400 for extremely large integer quantity', async () => { const response = await request(app).post('/api/v1/cart/items').send({ productId: 'prod-sec-2', quantity: 2147483647 }); // Max 32-bit integer expect(response.statusCode).toBe(400); expect(response.body.error).toBe('Invalid quantity constraints'); }); });
-
-// Rationale: Crucial test to ensure the system's concurrency controls are effective, preventing issues like overselling or incorrect inventory counts due to simultaneous 'add to cart' requests for the same item.
-import request from 'supertest'; describe('POST /api/v1/cart/items - concurrency', () => { it('should prevent double-allocation under high concurrent adds', async () => { const productId = 'concurrent-prod-1'; const requests = Array(10).fill(null).map(() => request(app).post('/api/v1/cart/items').send({ productId, quantity: 1 })); const responses = await Promise.all(requests); // Expect at most one successful addition leading to cart item of quantity 1, or multiple success with quantity increasing if allowed const successfulAdds = responses.filter(res => res.statusCode === 200); expect(successfulAdds.length).toBeLessThanOrEqual(10); // All might succeed and increase cart quantity but inventory allocation should be robust const finalCartResponse = await request(app).get('/api/v1/cart'); const finalItem = finalCartResponse.body.items.find(item => item.productId === productId); // Assuming inventory is tracked and allocated to cart, and it respects the actual stock // If inventory is 1 unit, only one should succeed. If unlimited, total quantity should be 10. expect(finalItem.quantity).toBe(10); // Or the initial inventory limit if less than 10 }); });
-
-// Rationale: Tests the cumulative effect of adding items. If a user adds 10, then again 5 (capped to 10), the total should not exceed 10. This ensures the cart state remains consistent with the max quantity constraint.
-import request from 'supertest'; describe('POST /api/v1/cart/items - cumulative cap', () => { let productId = 'prod-cumulative-cap'; beforeAll(async () => { await request(app).post('/api/v1/cart/items').send({ productId, quantity: 8 }); }); it('should cap cumulative quantity at 10 even with multiple additions', async () => { // Add 3 more, expecting it to cap at 10 (8 already + 3 = 11, should be 10) const response = await request(app).post('/api/v1/cart/items').send({ productId, quantity: 3 }); expect(response.statusCode).toBe(200); const updatedItem = response.body.items.find(item => item.productId === productId); expect(updatedItem.quantity).toBe(10); // Should be capped at 10 from 8+3=11 }); });
+// Rationale: Prevents race condition exploits that deplete inventory into negative values during high-frequency purchases.
+test('should implement transaction isolation locks during concurrent checkouts', async () => {
+  const cart1 = new ShoppingCart('user_A');
+  const cart2 = new ShoppingCart('user_B');
+  await InventoryService.setStock('limited_item', 1);
+  
+  cart1.addItem({ id: 'limited_item', price: 10.00 }, 1);
+  cart2.addItem({ id: 'limited_item', price: 10.00 }, 1);
+  
+  // Submit checkouts simultaneously
+  const results = await Promise.allSettled([
+    cart1.checkout(),
+    cart2.checkout()
+  ]);
+  
+  const successes = results.filter(r => r.status === 'fulfilled');
+  const failures = results.filter(r => r.status === 'rejected');
+  
+  expect(successes.length).toBe(1);
+  expect(failures.length).toBe(1);
+  expect(failures[0].reason.message).toContain('Item is already sold out');
+});
