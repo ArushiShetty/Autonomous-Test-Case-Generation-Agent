@@ -2,6 +2,8 @@
 
 > AegisQA is an advanced multi-agent autonomous testing suite that ingests Product Requirements, Backend API Specifications, and Frontend User Journeys, conducts real-time security threat modeling, and outputs production-ready, fully contained test suites in both **Jest (JavaScript)** and **pytest (Python)** formats.
 
+**Author:** Arushi Shetty
+
 ---
 
 ## 📸 Web Application Dashboard
@@ -178,4 +180,4 @@ To satisfy evaluation guidelines regarding AI vs Human contributions:
 ---
 
 ## 🛡️ License
-Distributed under the MIT License. Developed for State-Level AI Impact Hackathon, 2026.
+Distributed under the MIT License. Developed by **Arushi Shetty** for State-Level AI Impact Hackathon, 2026.
